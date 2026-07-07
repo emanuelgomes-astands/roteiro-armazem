@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Roteiros - @armazemdestands</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        
+        :root {
+            --primary: #111827;
+            --primary-light: #1f2937;
+            --accent-green: #22c55e;
+            --accent-green-dark: #16a34a;
+            --bg-main: #f1f5f9;
+            --bg-card: #ffffff;
+            --border: #e2e8f0;
+            --text-main: #475569;
+            --text-dark: #0f172a;
+            --danger: #ef4444;
+            --danger-dark: #dc2626;
+            --blue: #3b82f6;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+        }
+
+        .app-container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        /* Top Brand Header */
+        .brand-header {
+            background-color: var(--primary);
+            color: white;
+            padding: 25px 35px;
+            border-radius: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            border-left: 6px solid var(--accent-green);
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1);
+        }
+
+        .brand-header h1 { margin: 0; font-size: 24px; font-weight: 800; }
+        .brand-logo { font-size: 18px; font-weight: 800; color: white; }
+        .brand-logo span { color: var(--accent-green); }
+
+        /* Painel seletor de roteiros salvos */
+        .archive-panel {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 15px 25px;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .archive-selector-group { display: flex; align-items: center; gap: 10px; width: 60%; }
+        select.archive-dropdown { padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1; width: 100%; font-size: 14px; font-weight: 600; color: var(--text-dark); background: #f8fafc; cursor: pointer; }
+
+        /* Bloco Hero de Destaque */
+        .event-hero-badge {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 16px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        }
+
+        .hero-row-top { border-bottom: 1px solid rgba(255, 255, 255, 0.15); padding-bottom: 15px; margin-bottom: 15px; }
+        .hero-row-bottom { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        @media (max-width: 768px) { .hero-row-bottom { grid-template-columns: 1fr; } }
+
+        .hero-stat-label { font-size: 11px; text-transform: uppercase; color: #94a3b8; letter-spacing: 1px; margin-bottom: 5px; font-weight: 600; }
+        .hero-stat-value { font-size: 16px; font-weight: 700; color: #f8fafc; outline: none; min-height: 24px; }
+        .hero-stat-value[contenteditable="true"]:empty:before { content: "[Clique para digitar o Evento]"; color: #64748b; font-weight: normal; }
+        .hero-row-bottom div .hero-stat-value[contenteditable="true"]:empty:before { content: "[Clique para preencher]"; }
+
+        /* Grid Unificado Vertical */
+        .workspace-grid { display: grid; grid-template-columns: 1fr; gap: 25px; }
+        .card { background: var(--bg-card); border-radius: 16px; border: 1px solid var(--border); padding: 30px; box-shadow: 0 1px 3px rgba(0,0,0,0.02); }
+
+        .card-title {
+            font-size: 13px; font-weight: 700; color: var(--text-dark); margin-top: 0; margin-bottom: 25px;
+            display: flex; justify-content: space-between; align-items: center; text-transform: uppercase; letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border); padding-bottom: 15px;
+        }
+
+        .card-controls { display: flex; align-items: center; gap: 10px; }
+        select.format-selector { padding: 6px 12px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 600; cursor: pointer; background: #fff;}
+
+        .form-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-bottom: 20px; position: relative; }
+        .form-row.single { grid-template-columns: 1fr; }
+        .field-group { display: flex; flex-direction: column; position: relative; padding: 5px; }
+
+        .editable-label { font-size: 12px; font-weight: 700; color: var(--text-dark); margin-bottom: 6px; outline: none; display: inline-block; border-bottom: 1px dashed transparent; }
+        .editable-label:hover { border-bottom-color: var(--accent-green); cursor: pointer; }
+        
+        input, textarea { font-family: inherit; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; color: var(--text-dark); background: #fff; width: 100%; }
+        input:focus, textarea:focus { outline: none; border-color: var(--accent-green); box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15); }
+
+        /* Alinhamento Mídias */
+        .media-map-split { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: stretch; }
+        @media (max-width: 768px) { .media-map-split { grid-template-columns: 1fr; } }
+
+        .image-combo-container { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; height: 100%; min-height: 220px; }
+        .file-upload-wrapper, .paste-area { border: 2px dashed #cbd5e1; border-radius: 8px; padding: 15px; text-align: center; background: #fff; display: flex; flex-direction: column; justify-content: center; align-items: center; font-size: 12px; font-weight: 600; position: relative; }
+        .file-upload-wrapper input[type="file"] { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+        
+        .preview-zone { grid-column: span 2; text-align: center; display: flex; justify-content: center; align-items: center; }
+        .preview-zone img { max-width: 100%; max-height: 150px; border-radius: 6px; display: none; object-fit: cover; }
+
+        .map-wrapper { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); height: 100%; min-height: 220px; background: #e2e8f0; display: flex; justify-content: center; align-items: center; }
+        .map-iframe { width: 100%; height: 100%; min-height: 220px; border: 0; display: none; }
+        .map-placeholder-text { font-size: 12px; font-weight: 600; color: #64748b; text-align: center; padding: 20px; }
+        .map-overlay-button { display: none; position: absolute; bottom: 15px; right: 15px; background: var(--primary); color: white; padding: 10px 16px; border-radius: 6px; text-decoration: none; font-size: 12px; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 10; }
+
+        /* Equipe */
+        .team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px; }
+        .team-badge { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 15px; display: flex; flex-direction: column; border-top: 3px solid var(--primary-light); position: relative; }
+        .team-badge.comercial { border-top-color: #3b82f6; }
+        .team-badge.montagem { border-top-color: var(--accent-green); }
+
+        .btn-delete-field { position: absolute; top: 5px; right: 5px; background: var(--danger); color: white; border: none; border-radius: 50%; width: 18px; height: 18px; font-size: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; z-index: 15; }
+        .field-group:hover .btn-delete-field, .team-badge:hover .btn-delete-field, .image-field-wrapper:hover .btn-delete-field { opacity: 1; }
+        
+        .btn-add-field { background: none; border: 1px dashed var(--accent-green); color: var(--accent-green); padding: 6px 14px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; text-transform: uppercase; }
+        .btn-add-field:hover { background: rgba(34, 197, 94, 0.05); }
+
+        /* Painel de Controle Inferior */
+        .footer-actions { margin-top: 30px; display: flex; justify-content: flex-end; gap: 15px; flex-wrap: wrap; }
+        .btn { padding: 12px 24px; font-size: 13px; font-weight: 700; border-radius: 8px; cursor: pointer; border: none; text-transform: uppercase; letter-spacing: 0.5px; }
+        .btn-primary { background-color: var(--accent-green); color: white; }
+        .btn-primary:hover { background-color: var(--accent-green-dark); }
+        .btn-secondary { background-color: var(--primary); color: white; }
+        .btn-secondary:hover { background-color: var(--primary-light); }
+        .btn-danger { background-color: var(--danger); color: white; }
+
+        /* Ajustes de Impressão (Modo Relatório PDF) */
+        @media print {
+            @page { margin: 10mm 5mm 10mm 5mm; }
+            body { background: white; color: black; transform: scale(0.95); transform-origin: top left; width: 105.26%; }
+            .brand-header { background-color: var(--primary) !important; color: white !important; border-left: 6px solid var(--accent-green) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .brand-logo span { color: var(--accent-green) !important; }
+            .event-hero-badge { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%) !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            
+            .print-hide, .footer-actions, .btn-delete-field, .card-controls, .map-overlay-button, .file-upload-wrapper, .paste-area, .map-placeholder-text, .archive-panel, .btn-add-field { display: none !important; }
+            
+            .media-map-split { grid-template-columns: 1fr 1fr !important; }
+            .map-iframe { display: block !important; }
+            .image-combo-container { border: none !important; background: transparent !important; padding: 0 !important; display: block !important;}
+            .preview-zone img { display: inline-block !important; max-height: 280px !important; }
+            .card { border: none; box-shadow: none; padding: 10px 0; }
+            input, textarea { border: none !important; background: transparent !important; padding: 2px 0 !important; }
+            .team-badge { background: transparent !important; border: 1px solid #cbd5e1 !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <div class="brand-header">
+        <div><h1>Roteiro Operacional</h1></div>
+        <div class="brand-logo">Armazém<span>deStands</span></div>
+    </div>
+
+    <div class="archive-panel">
+        <div class="archive-selector-group">
+            <label style="font-size:13px; font-weight:800; white-space:nowrap; color:var(--text-dark);">📂 ROTEIROS SALVOS:</label>
+            <select class="archive-dropdown" id="archiveDropdown" onchange="selectRoteiro(this.value)">
+                <option value="">[ + Criar Novo Roteiro em Branco ]</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="event-hero-badge">
+        <div class="hero-row-top">
+            <div class="hero-stat-label">Evento</div>
+            <div class="hero-stat-value" id="field-evento" contenteditable="true" style="font-size: 24px;"></div>
+        </div>
+        
+        <div class="hero-row-bottom">
+            <div>
+                <div class="hero-stat-label">Período do Evento</div>
+                <div class="hero-stat-value" id="field-periodo" contenteditable="true"></div>
+            </div>
+            <div>
+                <div class="hero-stat-label">Horário</div>
+                <div class="hero-stat-value" id="field-horario" contenteditable="true"></div>
+            </div>
+            <div>
+                <div class="hero-stat-label">Cidade / UF</div>
+                <div class="hero-stat-value" id="field-cidade" contenteditable="true"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="workspace-grid">
+        
+        <div class="card">
+            <div class="card-title">
+                <span>⏰ Cronograma de Prazos e Montagem</span>
+                <div class="card-controls">
+                    <select class="format-selector" id="format-cronograma">
+                        <option value="text">Texto Simples</option>
+                        <option value="date">Seletor Data/Hora</option>
+                        <option value="image">Módulo Imagem</option>
+                        <option value="tel">Telefone / WhatsApp</option>
+                    </select>
+                    <button type="button" class="btn-add-field" onclick="addCustomField('cronograma-container', 'format-cronograma')">+ Add Campo</button>
+                </div>
+            </div>
+            <div id="cronograma-container">
+                <div class="form-row">
+                    <div class="field-group">
+                        <span class="editable-label" contenteditable="true">Início da Montagem</span>
+                        <input type="text" id="field-inicio-montagem" placeholder="Ex: 23/05/2026 às 08:00">
+                        <button class="btn-delete-field" onclick="this.parentElement.remove()">✕</button>
+                    </div>
+                    <div class="field-group">
+                        <span class="editable-label" contenteditable="true">Final da Montagem</span>
+                        <input type="text" id="field-final-montagem" placeholder="Ex: 28/05/2026 às 18:00">
+                        <button class="btn-delete-field" onclick="this.parentElement.remove()">✕</button>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="field-group">
+                        <span class="editable-label" contenteditable="true">Entrada / Acesso do Expositor</span>
+                        <input type="text" id="field-entrada-expositor" placeholder="Ex: 28/05/2026 às 12:00">
+                        <button class="btn-delete-field" onclick="this.parentElement.remove()">✕</button>
+                    </div>
+                    <div class="field-group">
+                        <span class="editable-label" contenteditable="true">Período de Operação & Manutenção</span>
+                        <input type="text" id="field-operacao-manutencao" placeholder="Ex: 29 a 30/05/2026, 8h às 18h">
+                        <button class="btn-delete-field" onclick="this.parentElement.remove()">✕</button>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="field-group">
+                        <span class="editable-label" contenteditable="true">Início da Desmontagem</span>
+                        <input type="text" id="field-inicio-desmontagem" placeholder="Ex: 01/06/2026 às 08:00">
+                        <button class="btn-delete-field" onclick="this.parentElement.remove()">✕</button>
+                    </div>
+                    <div class="field-group">
+                        <span class="editable-label" contenteditable="true">Final da Desmontagem</span>
+                        <input type="text" id="field-final-desmontagem" placeholder="Ex: 02/06/2026 às 18:00">
+                        <button class="btn-delete-field" onclick="this.parentElement.remove()">✕</button>
+                    </div>
+                </div>
+                <div class="form-row single">
+                    <div class="field-group" id="obs-cronograma-group">
+                        <span class="editable-label" contenteditable="true">Observações do Cronograma</span>
+                        <textarea id="field-obs-cronograma" placeholder="Digite detalhes específicos do cronograma operacional..."></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">
+                <span>👥 Responsáveis-Chave e Linha de Frente</span>
+                <button type="button" class="btn-add-field" onclick="addNewTeamBadge()">+ Add Integrante</button>
+            </div>
+            <div class="team-grid" id="team-container">
+                <div class="team-badge comercial">
+                    <span class="editable-label" contenteditable="true">Atendimento Comercial</span>
+                    <input type="text" id="field-comercial-1" placeholder="Nome - WhatsApp">
+                    <button class="btn-delete-field" onclick="this.parentElement.remove()">✕</button>
+                </div>
+                <div class="team-badge montagem">
+                    <span class="editable-label" contenteditable="true">Encarregado Geral</span>
+                    <input type="text" id="field-montagem-1" placeholder="Nome - WhatsApp">
+                    <button class="btn-delete-field" onclick="this.parentElement.remove()">✕</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">
+                <span>📍 Entrada/Acesso</span>
+                <div class="card-controls">
+                    <select class="format-selector" id="format-acesso">
+                        <option value="text">Texto Simples</option>
+                        <option value="date">Seletor Data/Hora</option>
+                        <option value="image">Módulo Imagem</option>
+                        <option value="tel">Telefone / WhatsApp</option>
+                    </select>
+                    <button type="button" class="btn-add-field" onclick="addCustomField('acesso-container', 'format-acesso')">+ Add Campo</button>
+                </div>
+            </div>
+            <div id="acesso-container">
+                <div class="form-row single">
+                    <div class="field-group">
+                        <span class="editable-label" contenteditable="true">Endereço do Local</span>
+                        <input type="text" id="endereco" value="" placeholder="Digite o endereço completo aqui para carregar o mapa..." oninput="updateMapLink(this.value)">
+                    </div>
+                </div>
+
+                <div class="media-map-split">
+                    <div class="field-group image-field-wrapper" id="photo-group">
+                        <span class="editable-label" contenteditable="true">Fotos do Acesso / Fachada</span>
+                        <div class="image-combo-container">
+                            <div class="file-upload-wrapper">
+                                <span>📁 Anexar</span>
+                                <input type="file" onchange="previewImageFile(this)">
+                            </div>
+                            <div class="paste-area" contenteditable="true" onpaste="handlePasteImage(event, this)">
+                                <span>📋 Colar</span>
+                            </div>
+                            <div class="preview-zone"><img id="field-foto-preview" src="" alt="Preview"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="map-wrapper" id="map-container-box">
+                        <span class="map-placeholder-text" id="map-text-placeholder">📍 Digite um endereço válido acima para renderizar o Google Maps...</span>
+                        <iframe id="googleMapIframe" class="map-iframe" src="" allowfullscreen></iframe>
+                        <a id="externalMapLink" href="" target="_blank" class="map-overlay-button">🗺️ Abrir Maps ↗</a>
+                    </div>
+                </div>
+
+                <div class="form-row single" style="margin-top: 15px;" id="obs-acesso-group">
+                    <div class="field-group">
+                        <span class="editable-label" contenteditable="true">Observações do Acesso</span>
+                        <textarea id="obs-acesso-text" placeholder="Ex: Carga e descarga liberada apenas pelo Portão B lateral..."></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">
+                <span>📝 Informações Complementares do Evento</span>
+                <div class="card-controls">
+                    <select class="format-selector" id="format-complementares">
+                        <option value="text">Texto Simples</option>
+                        <option value="date">Seletor Data/Hora</option>
+                        <option value="image">Módulo Imagem</option>
+                        <option value="tel">Telefone / WhatsApp</option>
+                    </select>
+                    <button type="button" class="btn-add-field" onclick="addCustomField('complementares-container', 'format-complementares')">+ Add Campo</button>
+                </div>
+            </div>
+            <div id="complementares-container">
+                <div class="form-row single">
+                    <div class="field-group" id="info-comp-group">
+                        <span class="editable-label" contenteditable="true">Diretrizes e Observações Gerais</span>
+                        <textarea id="field-diretrizes" placeholder="Insira orientações regulamentares do pavilhão..."></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="footer-actions">
+        <button type="button" class="btn btn-danger" onclick="deleteCurrentRoteiro();">❌ Excluir Este Roteiro</button>
+        <button type="button" class="btn btn-secondary" onclick="clearForm();">🧹 Limpar Campos</button>
+        <button type="button" class="btn btn-secondary" onclick="triggerPrint();">🖨️ Imprimir / Gerar PDF</button>
+        <button type="button" class="btn btn-primary" onclick="saveToMultiStorage();">💾 Salvar Roteiro</button>
+    </div>
+</div>
+
+<script>
+    window.addEventListener('DOMContentLoaded', () => {
+        updateArchiveDropdown();
+        const lastActive = localStorage.getItem('armazem_active_event_name');
+        if(lastActive) {
+            document.getElementById('archiveDropdown').value = lastActive;
+            selectRoteiro(lastActive);
+        }
+    });
+
+    function updateMapLink(address) {
+        const iframe = document.getElementById('googleMapIframe');
+        const placeholder = document.getElementById('map-text-placeholder');
+        const overlayBtn = document.getElementById('externalMapLink');
+
+        if(address && address.trim() !== "") {
+            const encoded = encodeURIComponent(address);
+            iframe.src = "https://maps.google.com/maps?q=" + encoded + "&t=&z=15&ie=UTF8&iwloc=&output=embed";
+            iframe.style.display = "block";
+            placeholder.style.display = "none";
+            overlayBtn.href = "https://maps.google.com/maps?q=" + encoded;
+            overlayBtn.style.display = "flex";
+        } else {
+            iframe.src = ""; iframe.style.display = "none";
+            placeholder.style.display = "block";
+            overlayBtn.href = ""; overlayBtn.style.display = "none";
+        }
+    }
+
+    function saveToMultiStorage() {
+        const eventName = document.getElementById('field-evento').innerText.trim();
+        
+        if(!eventName) {
+            alert("Por favor, digite o Nome do Evento para salvar o roteiro!");
+            return;
+        }
+
+        const roteiroData = {
+            evento: eventName,
+            periodo: document.getElementById('field-periodo').innerText,
+            horario: document.getElementById('field-horario').innerText,
+            cidade: document.getElementById('field-cidade').innerText,
+            inicioMontagem: document.getElementById('field-inicio-montagem').value,
+            finalMontagem: document.getElementById('field-final-montagem').value,
+            entradaExpositor: document.getElementById('field-entrada-expositor').value,
+            operacaoManutencao: document.getElementById('field-operacao-manutencao').value,
+            inicioDesmontagem: document.getElementById('field-inicio-desmontagem').value,
+            finalDesmontagem: document.getElementById('field-final-desmontagem').value,
+            obsCronograma: document.getElementById('field-obs-cronograma').value,
+            comercial: document.getElementById('field-comercial-1').value,
+            montagem: document.getElementById('field-montagem-1').value,
+            endereco: document.getElementById('endereco').value,
+            obsAcesso: document.getElementById('obs-acesso-text').value,
+            diretrizes: document.getElementById('field-diretrizes').value,
+            fotoSrc: document.getElementById('field-foto-preview').src || ""
+        };
+
+        let bancoRoteiros = JSON.parse(localStorage.getItem('armazem_banco_roteiros')) || {};
+        bancoRoteiros[eventName] = roteiroData;
+
+        localStorage.setItem('armazem_banco_roteiros', JSON.stringify(bancoRoteiros));
+        localStorage.setItem('armazem_active_event_name', eventName);
+        
+        updateArchiveDropdown(eventName);
+        alert('Roteiro do evento "' + eventName + '" guardado com sucesso!');
+    }
+
+    function selectRoteiro(eventName) {
+        if(!eventName) {
+            clearFormFieldsOnly();
+            localStorage.removeItem('armazem_active_event_name');
+            return;
+        }
+
+        let bancoRoteiros = JSON.parse(localStorage.getItem('armazem_banco_roteiros')) || {};
+        const data = bancoRoteiros[eventName];
+
+        if(data) {
+            document.getElementById('field-evento').innerText = data.evento || "";
+            document.getElementById('field-periodo').innerText = data.periodo || "";
+            document.getElementById('field-horario').innerText = data.horario || "";
+            document.getElementById('field-cidade').innerText = data.cidade || "";
+            document.getElementById('field-inicio-montagem').value = data.inicioMontagem || "";
+            document.getElementById('field-final-montagem').value = data.finalMontagem || "";
+            document.getElementById('field-entrada-expositor').value = data.entradaExpositor || "";
+            document.getElementById('field-operacao-manutencao').value = data.operacaoManutencao || "";
+            document.getElementById('field-inicio-desmontagem').value = data.inicioDesmontagem || "";
+            document.getElementById('field-final-desmontagem').value = data.finalDesmontagem || "";
+            document.getElementById('field-obs-cronograma').value = data.obsCronograma || "";
+            document.getElementById('field-comercial-1').value = data.comercial || "";
+            document.getElementById('field-montagem-1').value = data.montagem || "";
+            document.getElementById('endereco').value = data.endereco || "";
+            document.getElementById('obs-acesso-text').value = data.obsAcesso || "";
+            document.getElementById('field-diretrizes').value = data.diretrizes || "";
+            
+            const img = document.getElementById('field-foto-preview');
+            if (data.fotoSrc && data.fotoSrc !== "" && !data.fotoSrc.includes('undefined')) {
+                img.src = data.fotoSrc; img.style.display = 'inline-block';
+            } else {
+                img.src = ""; img.style.display = 'none';
+            }
+            
+            updateMapLink(data.endereco || "");
+            localStorage.setItem('armazem_active_event_name', eventName);
+        }
+    }
+
+    function updateArchiveDropdown(selectedEvent = "") {
+        const dropdown = document.getElementById('archiveDropdown');
+        let bancoRoteiros = JSON.parse(localStorage.getItem('armazem_banco_roteiros')) || {};
+        
+        dropdown.innerHTML = '<option value="">[ + Criar Novo Roteiro em Branco ]</option>';
+        
+        for(let key in bancoRoteiros) {
+            const opt = document.createElement('option');
+            opt.value = key; opt.innerText = "📁 " + key.toUpperCase();
+            dropdown.appendChild(opt);
+        }
+
+        if(selectedEvent) dropdown.value = selectedEvent;
+    }
+
+    function deleteCurrentRoteiro() {
+        const dropdown = document.getElementById('archiveDropdown');
+        const activeEvent = dropdown.value;
+
+        if(!activeEvent) {
+            alert("Nenhum roteiro arquivado está selecionado para exclusão.");
+            return;
+        }
+
+        if(confirm("Tem certeza que deseja apagar permanentemente o roteiro de '" + activeEvent + "'?")) {
+            let bancoRoteiros = JSON.parse(localStorage.getItem('armazem_banco_roteiros')) || {};
+            delete bancoRoteiros[activeEvent];
+            
+            localStorage.setItem('armazem_banco_roteiros', JSON.stringify(bancoRoteiros));
+            localStorage.removeItem('armazem_active_event_name');
+            
+            clearFormFieldsOnly();
+            updateArchiveDropdown();
+        }
+    }
+
+    function addCustomField(containerId, selectorId) {
+        const container = document.getElementById(containerId);
+        const format = document.getElementById(selectorId).value;
+        const row = document.createElement('div');
+        row.className = 'form-row single';
+        let inputMarkup = '';
+
+        if (format === 'text') inputMarkup = `<input type="text" placeholder="Digite...">`;
+        else if (format === 'date') inputMarkup = `<input type="datetime-local">`;
+        else if (format === 'tel') inputMarkup = `<input type="tel" placeholder="(11) 99999-0000">`;
+        else if (format === 'image') {
+            row.className = 'form-row single image-field-wrapper';
+            inputMarkup = `
+                <div class="image-combo-container">
+                    <div class="file-upload-wrapper"><span>📁 Anexar</span><input type="file" onchange="previewImageFile(this)"></div>
+                    <div class="paste-area" contenteditable="true" onpaste="handlePasteImage(event, this)"><span>📋 Colar</span></div>
+                    <div class="preview-zone"><img src="" alt="Preview"></div>
+                </div>`;
+        }
+
+        row.innerHTML = `
+            <div class="field-group" style="grid-column: span 2;">
+                <span class="editable-label" contenteditable="true">Novo Campo (${format.toUpperCase()})</span>
+                ${inputMarkup}
+                <button class="btn-delete-field" onclick="this.parentElement.parentElement.remove()">✕</button>
+            </div>`;
+        container.insertBefore(row, container.lastElementChild);
+    }
+
+    function previewImageFile(input) {
+        const previewZone = input.parentElement.parentElement.querySelector('.preview-zone img');
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = (e) => { previewZone.src = e.target.result; previewZone.style.display = 'inline-block'; }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function handlePasteImage(e, element) {
+        e.preventDefault();
+        const items = (e.clipboardData || window.clipboardData).items;
+        const previewZone = element.parentElement.querySelector('.preview-zone img');
+        for (let i = 0; i < items.length; i++) {
+            if (items[i].type.indexOf("image") !== -1) {
+                const reader = new FileReader();
+                reader.onload = (event) => { previewZone.src = event.target.result; previewZone.style.display = 'inline-block'; };
+                reader.readAsDataURL(items[i].getAsFile());
+                break;
+            }
+        }
+    }
+
+    function addNewTeamBadge() {
+        const container = document.getElementById('team-container');
+        const badge = document.createElement('div');
+        badge.className = 'team-badge montagem';
+        badge.innerHTML = `
+            <span class="editable-label" contenteditable="true">Nova Função</span>
+            <input type="text" placeholder="Nome - Telefone">
+            <button class="btn-delete-field" onclick="this.remove()">✕</button>`;
+        container.appendChild(badge);
+    }
+
+    function clearFormFieldsOnly() {
+        document.getElementById('field-evento').innerText = "";
+        document.getElementById('field-periodo').innerText = "";
+        document.getElementById('field-horario').innerText = "";
+        document.getElementById('field-cidade').innerText = "";
+        document.querySelectorAll('input, textarea').forEach(el => { el.value = ""; if(el.type === 'file') el.value = null; });
+        document.querySelectorAll('.preview-zone img').forEach(img => { img.src = ""; img.style.display = 'none'; });
+        document.getElementById('archiveDropdown').value = "";
+        updateMapLink("");
+        localStorage.removeItem('armazem_active_event_name');
+    }
+
+    function clearForm() {
+        if(confirm("Deseja limpar os campos da tela? Isso não apagará os roteiros salvos no banco de dados.")) {
+            clearFormFieldsOnly();
+        }
+    }
+
+    function triggerPrint() {
+        document.querySelectorAll('input, textarea').forEach(el => {
+            if(!el.value.trim() && el.type !== 'file') {
+                const pGroup = el.closest('.field-group');
+                if(pGroup) pGroup.classList.add('print-hide');
+            }
+        });
+        document.querySelectorAll('.image-field-wrapper').forEach(wrapper => {
+            const img = wrapper.querySelector('.preview-zone img');
+            if(!img || !img.src || img.style.display === 'none') wrapper.classList.add('print-hide');
+        });
+        window.print();
+        setTimeout(() => { document.querySelectorAll('.print-hide').forEach(el => el.classList.remove('print-hide')); }, 1200);
+    }
+</script>
+</body>
+</html>
